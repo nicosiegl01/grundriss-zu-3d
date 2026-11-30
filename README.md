@@ -3,14 +3,22 @@
 Aus einem einfachen 2D-Grundriss wird ein begehbares, komplett eingerichtetes 3D-Modell, das direkt im Browser läuft. Man braucht dafür keine Installation, kein Plugin und keine App.
 
 **Live-Demo:** https://nicosiegl01.github.io/grundriss-zu-3d/
+**Video-Rundgang:** [docs/rundgang.mp4](docs/rundgang.mp4) · direkt im Browser: https://nicosiegl01.github.io/grundriss-zu-3d/#rundgang
 
 ![Übersicht des 3D-Modells](docs/ansicht-uebersicht.png)
+
+## Video-Rundgang
+
+[![Video-Rundgang durchs Haus](docs/rundgang-vorschau.gif)](docs/rundgang.mp4)
+
+Ein Rundgang auf Augenhöhe von etwa 1,6 m: von der Veranda durch die Eingangstür in den Wohn- und Essbereich, in die Küche, ins Hauptschlafzimmer, über den Flur in die beiden weiteren Schlafzimmer und zum Schluss hinauf in die Vogelperspektive. Ein Klick auf das Bild öffnet das Video in voller Länge.
 
 ## Das Ergebnis
 
 - **Maßstabsgetreu:** Außenmaße 15,84 × 9,14 m (ca. 145 m²), alle Räume mit Fläche
 - **Komplett eingerichtet:** Betten, Sofa, Küche mit Kochinsel, Bäder, Schränke, Pflanzen, Veranda und Garten
 - **Interaktiv:** drehen, zoomen und verschieben, mit Maus oder Touch
+- **Rundgang:** automatische Kamerafahrt auf Augenhöhe durch alle Räume, mit Raumnamen als Untertitel
 - **Raumansicht:** ein Klick auf einen Raum fährt die Kamera dorthin
 - **Draufsicht:** Ansicht von oben wie ein Grundriss
 - **Wände niedrig:** Schnittansicht, um in die Räume zu schauen
@@ -87,7 +95,22 @@ Die Möbel sind aus einfachen Grundformen aufgebaut (Quader, Zylinder, Kugeln) u
 | Schlafzimmer 2 | 16,8 m² | Bett, Kleiderschrank, Schreibtisch |
 | Schlafzimmer 3 | 15,0 m² | Bett, Schrank, Schreibtisch, Bücherregal |
 
-### 6. Bedienung im Browser
+### 6. Rundgang und Video
+
+Der Rundgang ist eine Kamerafahrt entlang festgelegter Wegpunkte (`js/haus.js`, Abschnitt *Rundgang*). Jeder Wegpunkt besteht aus Kameraposition, Blickziel, Dauer und optionalem Untertitel:
+
+```js
+// [Kamera x,y,z], [Blickziel x,y,z], Dauer (s), Untertitel
+[[26.4, EYE, 26], [24, 4, 8], 3.2, 'Wohnen & Essen'],
+```
+
+- Kamera und Blickziel laufen auf weichen Kurven (Catmull-Rom) und werden an jedem Wegpunkt sanft abgebremst.
+- Die Wege führen durch die Türöffnungen und an den Möbeln vorbei.
+- Für den Rundgang wird eine Decke eingeblendet, die nur von unten sichtbar ist. In der Vogelperspektive bleibt das Haus offen.
+
+Das Video entsteht aus genau dieser Kamerafahrt: Die Seite wird Bild für Bild mit 25 fps gerendert, und die Einzelbilder werden mit ffmpeg zu einem MP4 (H.264, 1280×720) zusammengesetzt. So läuft das Video ruckelfrei, unabhängig davon, wie schnell der Rechner ist.
+
+### 7. Bedienung im Browser
 
 - Kamerasteuerung mit Maus und Touch
 - Raum-Buttons mit Kamerafahrt in den Raum

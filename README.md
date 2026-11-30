@@ -87,13 +87,25 @@ Die Möbel sind aus einfachen Grundformen aufgebaut (Quader, Zylinder, Kugeln) u
 | Ankleide | 5,7 m² | Schrankwände, Hocker, Spiegel |
 | Hauptbad | 8,1 m² | Badewanne, Dusche, Doppelwaschtisch, WC |
 | Wohnen & Essen | 42,1 m² | Sofa, TV-Lowboard, Regal, Esstisch für 4 |
-| Küche | 9,9 m² | L-Küche, Kühlschrank, Kochinsel mit Barhockern |
+| Küche | 9,9 m² | Detailmodell: Marmor, Eiche, Anthrazit, Kochinsel, Thermomix (siehe unten) |
 | Bad | 5,9 m² | Dusche, Waschtisch, WC |
 | WC | 1,7 m² | WC, Handwaschbecken |
 | Flur | 4,0 m² | Läufer, Pflanze |
 | Technik | 4,3 m² | Waschmaschine, Trockner, Speicher, Regal |
 | Schlafzimmer 2 | 16,8 m² | Bett, Kleiderschrank, Schreibtisch |
 | Schlafzimmer 3 | 15,0 m² | Bett, Schrank, Schreibtisch, Bücherregal |
+
+### Die Küche als Detailmodell
+
+Die Küche ist bewusst deutlich realistischer ausgearbeitet als der Rest des Hauses. Sie zeigt, wie weit sich ein einzelner Raum im Browser ausarbeiten lässt:
+
+![Küche im Detail](docs/kueche.jpg)
+
+- **Materialien mit echten Reflexionen:** Arbeitsplatte, Rückwand und Insel sind aus Calacatta-Marmor mit Klarlack-Glanz. Dazu kommen grifflose Fronten in mattem Anthrazit, Hochschränke in Eiche, Armatur, Griffe und Barhocker in gebürstetem Messing sowie Edelstahl und schwarze Glaskeramik. Für die Spiegelungen sorgt eine Umgebungsbeleuchtung (Environment Map), die nur auf die Küche wirkt.
+- **Abgerundete Kanten und echte Fugen:** Fronten, Geräte und Möbel haben gerundete Kanten statt harter Quader. Zwischen den Fronten liegen 3-mm-Fugen, die Sockel sind zurückgesetzt.
+- **Geräte:** Hochschrank mit integriertem Kühlschrank, zwei Einbaubacköfen, ein bündiges Induktionskochfeld mit Topf, eine Dunstabzugshaube aus Edelstahl, eine Unterbauspüle mit Messing-Armatur, eine Espressomaschine und ein Thermomix mit Mixtopf, Deckel, Messbecher und Display.
+- **Kochinsel:** Marmorplatte mit Wasserfallkanten, Stauraum zur Küchenseite und drei Barhocker mit Lederpolster auf der Wohnseite. Darüber hängen drei Pendelleuchten aus Opalglas.
+- **Details:** offene Eichenregale mit Geschirr, Vorratsgläsern und Kochbüchern, LED-Streifen unter Regalen, Haube und Insel (leuchten im Nachtmodus), Schneidebrett mit Messer, Ölflaschen, Obstschale, ein Tablett mit Wein und großformatige Bodenfliesen in Steinoptik.
 
 ### 6. Rundgang und Video
 

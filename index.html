@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Haus in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="err" style="display:none;position:fixed;inset:0;place-items:center;padding:24px;text-align:center;font-size:16px">3D konnte nicht gestartet werden: Dein Browser unterstützt kein WebGL oder es ist deaktiviert. Bitte in Chrome, Edge, Firefox oder Safari öffnen.</div>
+<div id="labels"></div>
+<div class="top">
+  <div class="card">
+    <h1>Haus in 3D</h1>
+    <div class="meta">15,84 × 9,14 m · ca. 145 m² · 3 Schlafzimmer · 2 Bäder + WC</div>
+  </div>
+  <div class="card btns">
+    <button id="bOver" aria-pressed="true">Übersicht</button>
+    <button id="bTop">Draufsicht</button>
+    <button id="bWall" aria-pressed="false">Wände niedrig</button>
+    <button id="bNight" aria-pressed="false">Nacht</button>
+    <button id="bLbl" aria-pressed="true">Raumnamen</button>
+  </div>
+</div>
+<div class="bottom">
+  <div class="card rooms" id="rooms"></div>
+  <div class="hint">Ziehen zum Drehen · Scrollen oder Pinch zum Zoomen · Rechtsklick/zwei Finger zum Verschieben</div>
+</div>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/vendor/OrbitControls.js"></script>
+<script src="js/haus.js"></script>
+</body>
+</html>

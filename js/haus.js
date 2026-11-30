@@ -179,7 +179,7 @@ table(50.7,12,-Math.PI/2,4,1.9,2.5,'#e9e4da','#e9e4da');chair(49.4,12,Math.PI/2,
 // Schlafzimmer 3
 rug(47.4,24.4,7.5,7,'#e2d8c3');bed(47.4,26.15,Math.PI,4.5,6.7,'#7f9f7c');wardrobe(47.6,16.82,0,5.2);
 table(42,28.65,Math.PI,3.6,1.9,2.5,'#e9e4da','#e9e4da');chair(42,27.2,0,'#3d3d3d','#7f9f7c');
-shelf(39.95,24.5,Math.PI/2,4,6,1);S(R,1.3,43.3,0.8,22.4,'#e2c290',0.6);floorLamp(43.3,20.3);
+shelf(39.95,24.5,Math.PI/2,4,6,1);S(R,1.3,43.3,0.8,22.4,'#e2c290',0.6);floorLamp(51,22.6);
 
 // Veranda
 B(R,26.5,0.5,6.6,26,-0.6,33.65,'#a57a52');for(let z=30.5;z<37;z+=0.55)B(R,26.5,0.02,0.04,26,-0.1,z,'#8a6343',{cs:false});
@@ -244,13 +244,72 @@ addEventListener('resize',resize);resize();
 camera.position.copy(views.over()[0]);
 controls.addEventListener('start',()=>{fly=null;});
 
+// ---------- Rundgang (Kamerafahrt auf Augenhöhe) ----------
+// Decke nur von unten sichtbar (einseitige Fläche), damit man beim Rundgang nicht in den Himmel schaut.
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshLambertMaterial({color:'#ffffff',emissive:'#d8d4cc'}));ceil.rotation.x=Math.PI/2;ceil.position.set(W/2,WH-0.02,D/2);ceil.visible=false;R.add(ceil);
+const EYE=5.2;
+// [Kamera x,y,z], [Blickziel x,y,z], Dauer bis hierher (s), Untertitel
+const K=[
+ [[26,34,82],[26,0,15],0,'Willkommen'],
+ [[26,12,52],[26,4,28],5,'Veranda & Eingang'],
+ [[26,EYE,38],[26,4.5,28],4],
+ [[26.3,EYE,31.6],[25.5,4,20],3],
+ [[26.4,EYE,26],[24,4,8],3.2,'Wohnen & Essen'],
+ [[30.9,EYE,18.5],[24,3,6],3.6],
+ [[28.5,EYE,12],[21.8,2.6,6.3],3.4],
+ [[24.3,EYE,13.5],[15,3.4,25],3.4,'Küche mit Kochinsel'],
+ [[23,EYE,21.5],[14,3.4,24],3.2],
+ [[21.8,EYE,14.5],[13,4.5,11],3.4],
+ [[16,EYE,10.8],[6,3,5],3,'Hauptschlafzimmer'],
+ [[10.6,EYE,10.4],[4,2.6,3.5],3],
+ [[9.8,EYE,9.8],[1.5,3.4,6],3.2],
+ [[16,EYE,10.6],[30,4.5,14],3.4,''],
+ [[21.5,EYE,11.6],[30,4.5,16],2.8],
+ [[29.2,EYE,13.8],[31,4.5,22],3],
+ [[30,EYE,19.6],[40,4.5,19.6],2.4,'Flur, Bad & WC'],
+ [[35.6,EYE,19.6],[37.2,4.5,8],2.6],
+ [[37.4,EYE,12.2],[46,3,5],1.8,'Schlafzimmer 2'],
+ [[42.3,EYE,12],[46.5,2.5,3],2.6],
+ [[44.5,EYE,11.5],[49,3,6],2.6],
+ [[37.3,EYE,15.8],[37.5,4.5,26],3.4,''],
+ [[37.4,EYE,19.3],[47,3,26],1.8,'Schlafzimmer 3'],
+ [[42.6,EYE,19.4],[47.5,2.5,26.5],2.6],
+ [[44.8,EYE,20.6],[48,2.2,28],2.6],
+ [[44.8,17,21.5],[40,0,18],4,''],
+ [[64,34,62],[26,0,15],5,'Haus in 3D · ca. 145 m²'],
+];
+const V3=a=>new THREE.Vector3(...a);
+const pc=new THREE.CatmullRomCurve3(K.map(k=>V3(k[0])),false,'centripetal'),tc=new THREE.CatmullRomCurve3(K.map(k=>V3(k[1])),false,'centripetal');
+const kt=[];K.reduce((a,k,i)=>(kt[i]=a+k[2]),0);const TOUR_LEN=kt[kt.length-1];
+const capEl=document.getElementById('caption'),bTour=document.getElementById('bTour');
+let tour=null,lastCap='';
+function tourAt(sec){
+  sec=Math.max(0,Math.min(TOUR_LEN,sec));let i=1;while(i<kt.length-1&&kt[i]<sec)i++;
+  const f=(sec-kt[i-1])/(kt[i]-kt[i-1]||1),e=f<.5?2*f*f:1-2*(1-f)*(1-f),u=(i-1+e)/(K.length-1);
+  camera.position.copy(R.localToWorld(pc.getPoint(u)));controls.target.copy(R.localToWorld(tc.getPoint(u)));camera.lookAt(controls.target);
+  let cap='';for(let j=0;j<K.length;j++){if(K[j][3]!==undefined&&kt[j]<=sec+1.2)cap=K[j][3];}
+  if(cap!==lastCap){lastCap=cap;capEl.textContent=cap;capEl.hidden=!cap;}
+}
+function startTour(manual=false){fly=null;tour={s:performance.now(),manual};document.body.classList.add('touring');
+  if(wallH!==WH){wallH=WH;buildWalls();document.getElementById('bWall').setAttribute('aria-pressed',false);}
+  ceil.visible=true;controls.enabled=false;camera.fov=62;camera.updateProjectionMatrix();lblBox.hidden=true;bTour.textContent='Rundgang beenden';bTour.setAttribute('aria-pressed',true);}
+function stopTour(){tour=null;document.body.classList.remove('touring');ceil.visible=false;controls.enabled=true;camera.fov=42;camera.updateProjectionMatrix();
+  lblBox.hidden=!labelsOn;capEl.hidden=true;lastCap='';bTour.textContent='Rundgang starten';bTour.setAttribute('aria-pressed',false);flyTo(...views.over());}
+bTour.onclick=()=>tour?stopTour():startTour();
+// Für die Videoaufnahme: Zeit wird von außen Bild für Bild vorgegeben
+window.tour={length:TOUR_LEN,start:()=>startTour(true),at:s=>{tourAt(s);renderer.render(scene,camera);}};
+
 const v=new THREE.Vector3();
 function loop(t){
+  if(tour){if(!tour.manual){const sec=(t-tour.s)/1000;tourAt(sec);if(sec>TOUR_LEN+1.5)stopTour();}}
+  else{
   if(fly){let k=Math.min(1,(t-fly.s)/1100);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     camera.position.lerpVectors(fly.p0,fly.p1,k);controls.target.lerpVectors(fly.t0,fly.t1,k);if(k>=1)fly=null;}
-  controls.update();renderer.render(scene,camera);
-  if(labelsOn){const w=innerWidth,h=innerHeight;for(const rm of rooms){v.copy(rm.p).project(camera);
+  controls.update();}
+  if(!(tour&&tour.manual))renderer.render(scene,camera);
+  if(labelsOn&&!tour){const w=innerWidth,h=innerHeight;for(const rm of rooms){v.copy(rm.p).project(camera);
     const ok=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;rm.el.hidden=!ok;if(ok)rm.el.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-50%)`;}}
   requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
+if(/[?&]rundgang\b/.test(location.search)||location.hash==='#rundgang')startTour();
 }

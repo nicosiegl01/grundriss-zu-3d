@@ -28,3 +28,19 @@ button[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var
 .caption{position:fixed;left:50%;bottom:calc(36px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(15,20,18,.72);color:#fff;font:600 clamp(18px,2.6vw,28px)/1.2 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;padding:10px 22px;border-radius:10px;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .touring .bottom,.touring .top>.card:first-child{display:none}
 .video .top,.video .bottom{display:none}
+.walking .bottom,.walking .top>.card:first-child{display:none}
+.walking #c{cursor:grab}
+.walking #c:active{cursor:grabbing}
+.walkcap{position:fixed;top:calc(80px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(15,20,18,.72);color:#fff;font:600 clamp(17px,2.2vw,22px)/1.2 "Inter Tight",Inter,sans-serif;padding:8px 18px;border-radius:10px;white-space:nowrap;pointer-events:none}
+.mapcard{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:8px;width:min(280px,46vw)}
+#minimap{display:block;width:100%;height:auto}
+#minimap .mf{fill:light-dark(#f4f1ea,#1d2430)}
+#minimap .mp{fill:light-dark(#e3d3bd,#3a3226)}
+#minimap .mw{stroke:light-dark(#3b3f3d,#c9d1cd);stroke-linecap:square}
+#minimap .mn{fill:var(--acc);opacity:.55;cursor:pointer}
+#minimap .mn:hover{opacity:1}
+#minimap .mv{fill:var(--acc);opacity:.28}
+#minimap .mc{fill:var(--acc);stroke:#fff;stroke-width:2}
+.walkhint{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:min(360px,44vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mute)}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s}
+@media(max-width:600px){.walkhint{display:none}.mapcard{width:62vw}.walkcap{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none;font-size:15px}}

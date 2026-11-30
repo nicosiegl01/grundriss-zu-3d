@@ -396,7 +396,7 @@ function tourAt(sec){
   let cap='';for(let j=0;j<K.length;j++){if(K[j][3]!==undefined&&kt[j]<=sec+1.2)cap=K[j][3];}
   if(cap!==lastCap){lastCap=cap;capEl.textContent=cap;capEl.hidden=!cap;}
 }
-function startTour(manual=false){fly=null;tour={s:performance.now(),manual};document.body.classList.add('touring');
+function startTour(manual=false){if(walk)stopWalk();fly=null;tour={s:performance.now(),manual};document.body.classList.add('touring');
   if(wallH!==WH){wallH=WH;buildWalls();document.getElementById('bWall').setAttribute('aria-pressed',false);}
   ceil.visible=true;controls.enabled=false;camera.fov=62;camera.updateProjectionMatrix();lblBox.hidden=true;bTour.textContent='Rundgang beenden';bTour.setAttribute('aria-pressed',true);}
 function stopTour(){tour=null;document.body.classList.remove('touring');ceil.visible=false;controls.enabled=true;camera.fov=42;camera.updateProjectionMatrix();
@@ -405,17 +405,109 @@ bTour.onclick=()=>tour?stopTour():startTour();
 // Für die Videoaufnahme: Zeit wird von außen Bild für Bild vorgegeben
 window.tour={length:TOUR_LEN,start:()=>startTour(true),at:s=>{tourAt(s);renderer.render(scene,camera);}};
 
+// ---------- 360°-Begehung: Standpunkte, frei umschauen, per Klick weitergehen ----------
+const SP360={
+ garten:[26,47,'Garten'],veranda:[26,34,'Veranda'],eingang:[26.2,27.3,'Eingang'],essen:[24.6,22.6,'Essplatz'],
+ wohnen:[26,10.5,'Wohnzimmer'],wohnen2:[16,11,'Wohnbereich'],kueche:[16.5,23,'Küche'],kueche2:[17.2,26.6,'Küche'],
+ master:[7,10.4,'Hauptschlafzimmer'],master2:[2.6,12.2,'Hauptschlafzimmer'],durchgang:[2.6,16.8,'Durchgang zu Bad & Ankleide'],
+ ankleide:[7.4,16.6,'Ankleide'],hauptbad:[3.3,25.5,'Hauptbad'],flur:[34.3,19.6,'Flur'],flur2:[37.1,18.6,'Flur'],flur3:[37.1,12.2,'Flur'],
+ bad:[36.4,5.4,'Bad'],wc:[33.7,13.2,'WC'],technik:[35.3,25.3,'Technikraum'],sz2:[44.5,10.2,'Schlafzimmer 2'],sz3:[44.5,21.5,'Schlafzimmer 3']};
+// Start-Blickrichtung je Standpunkt (Blickziel x,z), damit man beim Springen nicht gegen eine Wand schaut
+const BLICK={garten:[26,20],veranda:[26,20],eingang:[20,10],essen:[16,24],wohnen:[21.8,6.3],wohnen2:[26,6],kueche:[14,27.5,-0.2],kueche2:[19.5,21],
+ master:[6.6,4],master2:[8,4],durchgang:[9,17],ankleide:[8,21.5,-0.2],hauptbad:[11,28],flur:[37,12],flur2:[44,20],flur3:[44,11],
+ bad:[33,4,-0.25],wc:[33.7,9,-0.5],technik:[35.8,29,-0.35],sz2:[46,3],sz3:[47,27]};
+const blickYaw=k=>Math.atan2(BLICK[k][0]-SP360[k][0],-(BLICK[k][1]-SP360[k][1]));
+// Wege nur durch Türöffnungen (rechnerisch gegen die Wanddaten geprüft)
+const WEGE=[['garten','veranda'],['veranda','eingang'],['eingang','essen'],['eingang','kueche2'],['essen','wohnen2'],['wohnen','wohnen2'],
+ ['wohnen2','kueche'],['kueche','kueche2'],['master','wohnen2'],['master','master2'],['master2','durchgang'],['durchgang','ankleide'],
+ ['durchgang','hauptbad'],['essen','flur'],['flur','flur2'],['flur2','flur3'],['flur','technik'],['flur3','bad'],['flur3','wc'],['flur3','sz2'],['flur2','sz3']];
+const NB={};for(const k in SP360)NB[k]=[];for(const[a,b]of WEGE){NB[a].push(b);NB[b].push(a);}
+const walkUI=document.getElementById('walkui'),walkCap=document.getElementById('walkcap'),mapSvg=document.getElementById('minimap'),bWalk=document.getElementById('bWalk');
+// Bodenmarkierungen (wie bei virtuellen Besichtigungen)
+const hotG=new THREE.Group();hotG.visible=false;R.add(hotG);
+const hotMat=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.55,depthWrite:false}),hotMatH=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.95,depthWrite:false});
+const hots={};for(const k in SP360){const[x,z]=SP360[k];const g=new THREE.Group();g.position.set(x,0.06,z);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.78,0.95,48),hotMat);ring.rotation.x=-Math.PI/2;g.add(ring);
+  const dot=new THREE.Mesh(new THREE.CircleGeometry(0.62,48),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.18,depthWrite:false}));dot.rotation.x=-Math.PI/2;g.add(dot);
+  g.userData.key=k;ring.userData.key=k;dot.userData.key=k;hotG.add(g);hots[k]=g;}
+let walk=null; // {at, yaw, pitch, move:{from,to,y0,y1,s}}
+const wpos=k=>R.localToWorld(new THREE.Vector3(SP360[k][0],EYE,SP360[k][1]));
+function walkCam(){const p=walk.pos;camera.position.copy(p);
+  const d=new THREE.Vector3(Math.sin(walk.yaw)*Math.cos(walk.pitch),Math.sin(walk.pitch),-Math.cos(walk.yaw)*Math.cos(walk.pitch));
+  controls.target.copy(p).add(d);camera.lookAt(controls.target);}
+function showHots(){for(const k in hots)hots[k].visible=NB[walk.at].includes(k);}
+function arrive(k){walk.at=k;walk.pos=wpos(k);walkCap.textContent=SP360[k][2];showHots();drawMap();}
+function goTo(k,instant){if(!walk||walk.move||k===walk.at)return;
+  if(instant||!NB[walk.at].includes(k)){fade(()=>{arrive(k);walk.yaw=blickYaw(k);walk.pitch=BLICK[k][2]??-0.08;walkCam();});return;}
+  const from=walk.pos.clone(),to=wpos(k),dir=to.clone().sub(from);let y1=Math.atan2(dir.x,-dir.z),y0=walk.yaw;
+  while(y1-y0>Math.PI)y1-=2*Math.PI;while(y1-y0<-Math.PI)y1+=2*Math.PI;
+  walk.move={from,to,y0,y1,p0:walk.pitch,s:performance.now(),dur:Math.min(1600,500+from.distanceTo(to)*170)};}
+function fade(fn){const f=document.getElementById('fade');f.style.opacity=1;setTimeout(()=>{fn();f.style.opacity=0;},260);}
+function startWalk(k='eingang'){if(tour)stopTour();fly=null;document.body.classList.add('walking');
+  if(wallH!==WH){wallH=WH;buildWalls();document.getElementById('bWall').setAttribute('aria-pressed',false);}
+  ceil.visible=true;controls.enabled=false;camera.fov=72;camera.updateProjectionMatrix();lblBox.hidden=true;hotG.visible=true;
+  walk={at:k,yaw:blickYaw(k),pitch:BLICK[k][2]??-0.08};arrive(k);walkCam();walkUI.hidden=false;bWalk.textContent='Begehung beenden';bWalk.setAttribute('aria-pressed',true);}
+function stopWalk(){walk=null;document.body.classList.remove('walking');ceil.visible=false;hotG.visible=false;controls.enabled=true;camera.fov=42;camera.updateProjectionMatrix();
+  lblBox.hidden=!labelsOn;walkUI.hidden=true;bWalk.textContent='360°-Begehung';bWalk.setAttribute('aria-pressed',false);flyTo(...views.over());}
+bWalk.onclick=()=>walk?stopWalk():startWalk();
+// Umschauen per Ziehen (Maus & Touch), Zoom per Mausrad/Pinch, Klick = gehen
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),floorPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+let drag=null,hoverK=null;const pts=new Map();
+function pick(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(hotG.children.filter(g=>g.visible),true)[0];return hit?hit.object.userData.key:null;}
+canvas.addEventListener('pointerdown',e=>{if(!walk)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  drag={x:e.clientX,y:e.clientY,yaw:walk.yaw,pitch:walk.pitch,moved:0,fov:camera.fov,dist:pts.size===2?pinchDist():0};canvas.setPointerCapture(e.pointerId);});
+const pinchDist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);};
+canvas.addEventListener('pointermove',e=>{if(!walk)return;
+  if(drag&&pts.has(e.pointerId)){pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2&&drag.dist){camera.fov=Math.max(35,Math.min(85,drag.fov*drag.dist/pinchDist()));camera.updateProjectionMatrix();drag.moved=99;return;}
+    const k=(camera.fov/72)*0.0055,dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy));
+    if(!walk.move){walk.yaw=drag.yaw-dx*k;walk.pitch=Math.max(-1.2,Math.min(1.2,drag.pitch+dy*k));walkCam();}return;}
+  const k=pick(e);if(k!==hoverK){if(hoverK)hots[hoverK].children[0].material=hotMat;hoverK=k;if(k)hots[k].children[0].material=hotMatH;canvas.style.cursor=k?'pointer':'grab';}});
+canvas.addEventListener('pointerup',e=>{if(!walk)return;pts.delete(e.pointerId);if(!drag)return;const wasClick=drag.moved<6;drag=pts.size?drag:null;if(!wasClick)return;
+  let k=pick(e);
+  if(!k){const hp=new THREE.Vector3();if(ray.ray.intersectPlane(floorPl,hp)){const lp=R.worldToLocal(hp.clone());let best=null,bd=6;
+    for(const n of NB[walk.at]){const d=Math.hypot(SP360[n][0]-lp.x,SP360[n][1]-lp.z);if(d<bd){bd=d;best=n;}}k=best;}}
+  if(k)goTo(k);});
+canvas.addEventListener('wheel',e=>{if(!walk)return;e.preventDefault();camera.fov=Math.max(35,Math.min(85,camera.fov+e.deltaY*0.04));camera.updateProjectionMatrix();},{passive:false});
+addEventListener('keydown',e=>{if(!walk||walk.move)return;
+  if(e.key==='ArrowLeft'||e.key==='a'){walk.yaw-=0.12;walkCam();}
+  else if(e.key==='ArrowRight'||e.key==='d'){walk.yaw+=0.12;walkCam();}
+  else if(e.key==='ArrowUp'||e.key==='w'){let best=null,ba=0.9;const p=SP360[walk.at];               // in Blickrichtung weitergehen
+    for(const n of NB[walk.at]){const q=SP360[n];let a=Math.atan2(q[0]-p[0],-(q[1]-p[1]))-walk.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)<ba){ba=Math.abs(a);best=n;}}
+    if(best)goTo(best);}
+  else if(e.key==='Escape')stopWalk();});
+// Mini-Karte: Grundriss, Standpunkte, Blickrichtung
+const MS=4.2,MP=6,mw=W*MS+2*MP,mh=(D+19)*MS+2*MP,MX=x=>MP+x*MS,MZ=z=>MP+z*MS;
+mapSvg.setAttribute('viewBox',`0 0 ${mw} ${mh}`);
+let mapBase=`<rect x="${MX(0)}" y="${MZ(0)}" width="${W*MS}" height="${D*MS}" class="mf"/>`;
+for(const[x1,z1,x2,z2,t]of walls)mapBase+=`<line x1="${MX(x1)}" y1="${MZ(z1)}" x2="${MX(x2)}" y2="${MZ(z2)}" class="mw" style="stroke-width:${Math.max(1.5,t*MS)}"/>`;
+mapBase+=`<rect x="${MX(12.75)}" y="${MZ(30.3)}" width="${26.5*MS}" height="${6.6*MS}" class="mp"/>`;
+function drawMap(){let s=mapBase;const c=SP360[walk.at];
+  for(const k in SP360){const[x,z]=SP360[k];s+=`<circle cx="${MX(x)}" cy="${MZ(z)}" r="${k===walk.at?0:4.5}" class="mn" data-k="${k}"><title>${SP360[k][2]}</title></circle>`;}
+  s+=`<g id="mcur" transform="translate(${MX(c[0])} ${MZ(c[1])})"><path d="M0 0 L-16 -30 A34 34 0 0 1 16 -30Z" class="mv"/><circle r="5.5" class="mc"/></g>`;
+  mapSvg.innerHTML=s;updMap();}
+function updMap(){const g=document.getElementById('mcur');if(!g||!walk)return;const p=R.worldToLocal(walk.pos.clone());
+  g.setAttribute('transform',`translate(${MX(p.x)} ${MZ(p.z)}) rotate(${walk.yaw*180/Math.PI})`);}
+mapSvg.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&walk)goTo(k,true);});
+function walkStep(t){const m=walk.move;if(m){let k=Math.min(1,(t-m.s)/m.dur);const e=k<.5?2*k*k:1-2*(1-k)*(1-k),ey=Math.min(1,k*1.6),eyE=1-(1-ey)*(1-ey);
+    walk.pos=m.from.clone().lerp(m.to,e);walk.yaw=m.y0+(m.y1-m.y0)*eyE;walk.pitch=m.p0*(1-eyE)-0.08*eyE;
+    if(k>=1){walk.move=null;arrive(Object.keys(SP360).find(n=>wpos(n).distanceTo(m.to)<0.01));}}
+  walkCam();updMap();}
+
 const v=new THREE.Vector3();
 function loop(t){
-  if(tour){if(!tour.manual){const sec=(t-tour.s)/1000;tourAt(sec);if(sec>TOUR_LEN+1.5)stopTour();}}
+  if(walk)walkStep(t);
+  else if(tour){if(!tour.manual){const sec=(t-tour.s)/1000;tourAt(sec);if(sec>TOUR_LEN+1.5)stopTour();}}
   else{
   if(fly){let k=Math.min(1,(t-fly.s)/1100);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     camera.position.lerpVectors(fly.p0,fly.p1,k);controls.target.lerpVectors(fly.t0,fly.t1,k);if(k>=1)fly=null;}
   controls.update();}
   if(!(tour&&tour.manual))renderer.render(scene,camera);
-  if(labelsOn&&!tour){const w=innerWidth,h=innerHeight;for(const rm of rooms){v.copy(rm.p).project(camera);
+  if(labelsOn&&!tour&&!walk){const w=innerWidth,h=innerHeight;for(const rm of rooms){v.copy(rm.p).project(camera);
     const ok=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;rm.el.hidden=!ok;if(ok)rm.el.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-50%)`;}}
   requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 if(/[?&]rundgang\b/.test(location.search)||location.hash==='#rundgang')startTour();
+if(location.hash==='#begehung')startWalk();
 }

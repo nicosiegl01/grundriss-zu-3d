@@ -3,9 +3,24 @@
 Aus einem einfachen 2D-Grundriss wird ein begehbares, komplett eingerichtetes 3D-Modell, das direkt im Browser läuft. Man braucht dafür keine Installation, kein Plugin und keine App.
 
 **Live-Demo:** https://nicosiegl01.github.io/grundriss-zu-3d/
+**360°-Begehung:** https://nicosiegl01.github.io/grundriss-zu-3d/#begehung
 **Video-Rundgang:** [docs/rundgang.mp4](docs/rundgang.mp4) · direkt im Browser: https://nicosiegl01.github.io/grundriss-zu-3d/#rundgang
 
 ![Übersicht des 3D-Modells](docs/ansicht-uebersicht.png)
+
+## 360°-Begehung
+
+[![360°-Begehung](docs/ansicht-begehung.jpg)](https://nicosiegl01.github.io/grundriss-zu-3d/#begehung)
+
+Wie bei einer virtuellen Hausbesichtigung steht man an 21 Standpunkten im und ums Haus und kann sich frei umschauen. Die Standpunkte liegen in jedem Raum, auf der Veranda und im Garten.
+
+- **Umschauen:** Maus oder Finger ziehen, in alle Richtungen, auch nach oben und unten.
+- **Gehen:** Ein Klick auf einen der weißen Kreise am Boden bringt einen dorthin. Ein Klick auf den Boden in der Nähe eines Kreises funktioniert auch. Die Kamera geht dabei durch die Türen und dreht sich in Laufrichtung.
+- **Mini-Karte:** zeigt Standort und Blickrichtung. Ein Klick auf einen Punkt springt direkt in den Raum.
+- **Zoomen:** mit dem Mausrad oder per Pinch.
+- **Tastatur:** Mit ← und → dreht man sich, mit ↑ geht man zum nächsten Standpunkt in Blickrichtung. Esc beendet die Begehung.
+
+Alle Wege zwischen den Standpunkten wurden rechnerisch gegen die Wanddaten geprüft. Keiner führt durch eine Wand, jeder geht durch eine Türöffnung.
 
 ## Video-Rundgang
 
@@ -18,6 +33,7 @@ Ein Rundgang auf Augenhöhe von etwa 1,6 m: von der Veranda durch die Eingangst�
 - **Maßstabsgetreu:** Außenmaße 15,84 × 9,14 m (ca. 145 m²), alle Räume mit Fläche
 - **Komplett eingerichtet:** Betten, Sofa, Küche mit Kochinsel, Bäder, Schränke, Pflanzen, Veranda und Garten
 - **Interaktiv:** drehen, zoomen und verschieben, mit Maus oder Touch
+- **360°-Begehung:** frei umschauen und per Klick von Raum zu Raum gehen
 - **Rundgang:** automatische Kamerafahrt auf Augenhöhe durch alle Räume, mit Raumnamen als Untertitel
 - **Raumansicht:** ein Klick auf einen Raum fährt die Kamera dorthin
 - **Draufsicht:** Ansicht von oben wie ein Grundriss

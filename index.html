@@ -18,6 +18,7 @@
     <div class="meta">15,84 × 9,14 m · ca. 145 m² · 3 Schlafzimmer · 2 Bäder + WC</div>
   </div>
   <div class="card btns">
+    <button id="bWalk" class="go" aria-pressed="false">360°-Begehung</button>
     <button id="bTour" class="go" aria-pressed="false">Rundgang starten</button>
     <button id="bOver" aria-pressed="true">Übersicht</button>
     <button id="bTop">Draufsicht</button>
@@ -27,6 +28,12 @@
   </div>
 </div>
 <div class="caption" id="caption" hidden></div>
+<div id="walkui" hidden>
+  <div class="walkcap" id="walkcap"></div>
+  <div class="card mapcard"><svg id="minimap" role="img" aria-label="Grundriss mit Standpunkten"></svg></div>
+  <div class="walkhint">Ziehen zum Umschauen · Kreise am Boden oder Punkte auf der Karte anklicken zum Gehen · Mausrad/Pinch zoomt</div>
+</div>
+<div id="fade"></div>
 <div class="bottom">
   <div class="card rooms" id="rooms"></div>
   <div class="hint">Ziehen zum Drehen · Scrollen oder Pinch zum Zoomen · Rechtsklick/zwei Finger zum Verschieben</div>
